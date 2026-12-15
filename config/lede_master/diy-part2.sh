@@ -60,6 +60,10 @@ git clone -b main https://github.com/ophub/luci-app-amlogic.git package/luci-app
 # ------------------------------- Docker support started -------------------------------
 # Docker engine + CLI + compose + LuCI. Remove 'not set' lines first so
 # defconfig does not drop the packages, then enable explicitly with deps.
+# Classic Lua dockerman (independent Docker menu), replace JS version in luci feed
+rm -rf feeds/luci/applications/luci-app-dockerman package/luci-app-dockerman /tmp/lisaac-dockerman
+git clone --depth 1 https://github.com/lisaac/luci-app-dockerman.git /tmp/lisaac-dockerman
+cp -rf /tmp/lisaac-dockerman/applications/luci-app-dockerman package/luci-app-dockerman
 for pkg in dockerd docker containerd runc tini docker-compose luci-app-dockerman luci-lib-docker cgroupfs-mount kmod-br-netfilter kmod-veth; do
   sed -i "/^# CONFIG_PACKAGE_${pkg} is not set$/d" .config
   sed -i "/^CONFIG_PACKAGE_${pkg}=/d" .config
