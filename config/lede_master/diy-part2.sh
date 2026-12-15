@@ -56,3 +56,28 @@ git clone -b main https://github.com/ophub/luci-app-amlogic.git package/luci-app
 # git apply ../config/patches/{0001*,0002*}.patch --directory=feeds/luci
 #
 # ------------------------------- Other ends -------------------------------
+
+# ------------------------------- Docker support started -------------------------------
+# Docker engine + CLI + compose + LuCI, and the kernel/package bits they need.
+# NOTE: these symbols are all present in lede master's Kconfig (verified against
+# config/lede_master/config). `make defconfig` will resolve any auto-deps.
+for cfg in \
+  CONFIG_PACKAGE_dockerd=y \
+  CONFIG_PACKAGE_docker=y \
+  CONFIG_PACKAGE_containerd=y \
+  CONFIG_PACKAGE_runc=y \
+  CONFIG_PACKAGE_tini=y \
+  CONFIG_PACKAGE_docker-compose=y \
+  CONFIG_PACKAGE_luci-app-dockerman=y \
+  CONFIG_PACKAGE_kmod-br-netfilter=y \
+  CONFIG_PACKAGE_kmod-veth=y \
+  CONFIG_KERNEL_CGROUP_DEVICE=y \
+  CONFIG_KERNEL_CGROUP_FREEZER=y \
+  CONFIG_KERNEL_OVERLAY_FS=y \
+  CONFIG_KERNEL_BRIDGE=y \
+  CONFIG_KERNEL_BR_NETFILTER=y \
+  CONFIG_KERNEL_VETH=y ; do
+  echo "${cfg}" >> .config
+done
+#
+# ------------------------------- Docker support ends -------------------------------
