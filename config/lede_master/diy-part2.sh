@@ -64,6 +64,9 @@ git clone -b main https://github.com/ophub/luci-app-amlogic.git package/luci-app
 rm -rf feeds/luci/applications/luci-app-dockerman package/luci-app-dockerman /tmp/lisaac-dockerman
 git clone --depth 1 https://github.com/lisaac/luci-app-dockerman.git /tmp/lisaac-dockerman
 cp -rf /tmp/lisaac-dockerman/applications/luci-app-dockerman package/luci-app-dockerman
+rm -rf package/luci-lib-docker /tmp/lisaac-lib-docker
+git clone --depth 1 https://github.com/lisaac/luci-lib-docker.git /tmp/lisaac-lib-docker
+cp -rf /tmp/lisaac-lib-docker/collections/luci-lib-docker package/luci-lib-docker
 for pkg in dockerd docker containerd runc tini docker-compose luci-app-dockerman luci-lib-docker cgroupfs-mount kmod-br-netfilter kmod-veth; do
   sed -i "/^# CONFIG_PACKAGE_${pkg} is not set$/d" .config
   sed -i "/^CONFIG_PACKAGE_${pkg}=/d" .config
