@@ -104,3 +104,18 @@ rm -rf /tmp/OpenClash package/luci-app-openclash
 git clone --depth 1 https://github.com/vernesong/OpenClash.git /tmp/OpenClash
 cp -rf /tmp/OpenClash/luci-app-openclash package/luci-app-openclash
 for pkg in luci-app-store luci-lib-taskd taskd luci-lib-xterm quickstart luci-app-quickstart luci-app-openclash luci-compat; do enable_pkg "$pkg"; done
+rm -rf /tmp/luci-theme-kucat package/luci-theme-kucat
+git clone --depth 1 -b master https://github.com/sirpdboy/luci-theme-kucat.git /tmp/luci-theme-kucat
+cp -rf /tmp/luci-theme-kucat package/luci-theme-kucat
+rm -rf package/luci-theme-kucat/.git
+rm -rf /tmp/luci-app-kucat-config package/luci-app-kucat-config
+git clone --depth 1 -b master https://github.com/sirpdboy/luci-app-kucat-config.git /tmp/luci-app-kucat-config
+cp -rf /tmp/luci-app-kucat-config package/luci-app-kucat-config
+rm -rf package/luci-app-kucat-config/.git
+if [ -d package/luci-app-store/src/po/zh-cn ] && [ ! -d package/luci-app-store/src/po/zh_Hans ]; then cp -rf package/luci-app-store/src/po/zh-cn package/luci-app-store/src/po/zh_Hans; fi
+if [ -d package/luci-app-store/src/po/zh-tw ] && [ ! -d package/luci-app-store/src/po/zh_Hant ]; then cp -rf package/luci-app-store/src/po/zh-tw package/luci-app-store/src/po/zh_Hant; fi
+grep -q "LUCI_LANGUAGES" package/luci-app-store/src/Makefile
+sed -i '/^# CONFIG_LUCI_LANG_zh_Hans is not set$/d' .config
+grep -q '^CONFIG_LUCI_LANG_zh_Hans=y' .config || echo 'CONFIG_LUCI_LANG_zh_Hans=y' >> .config
+for f in package/luci-app-quickstart/htdocs/luci-static/quickstart/style.css; do if [ -f "$f" ]; then echo '.natural-home .layout-widget header,.natural-home .layout-widget h2{position:static!important;transform:none!important}' >> "$f"; fi; done
+for pkg in luci-theme-kucat luci-app-kucat-config luci-i18n-kucat-config-zh-cn luci-i18n-store-zh-cn; do enable_pkg "$pkg"; done
