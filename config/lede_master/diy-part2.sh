@@ -78,3 +78,29 @@ for kcfg in CGROUP_DEVICE CGROUP_FREEZER OVERLAY_FS BRIDGE BR_NETFILTER VETH; do
 done
 #
 # ------------------------------- Docker support ends -------------------------------
+enable_pkg() { sed -i "/^# CONFIG_PACKAGE_$1 is not set$/d" .config; sed -i "/^CONFIG_PACKAGE_$1=/d" .config; echo "CONFIG_PACKAGE_$1=y" >> .config; }
+NGINX_TPL="feeds/packages/net/nginx-util/files/uci.conf.template"
+grep -q "large_client_header_buffers" "$NGINX_TPL"
+sed -i 's/large_client_header_buffers 2 1k;/client_header_buffer_size 32k;\n\tlarge_client_header_buffers 4 32k;/' "$NGINX_TPL"
+grep -q "large_client_header_buffers 4 32k;" "$NGINX_TPL"
+DOCKERD_CFG="feeds/packages/utils/dockerd/files/etc/config/dockerd"
+grep -q "option data_root" "$DOCKERD_CFG"
+sed -i "s|option data_root '.*'|option data_root '/mnt/sdb1/docker/'|" "$DOCKERD_CFG"
+grep -q "option data_root '/mnt/sdb1/docker/'" "$DOCKERD_CFG"
+rm -rf /tmp/istore package/luci-app-store package/luci-lib-taskd package/taskd package/luci-lib-xterm
+git clone --depth 1 https://github.com/linkease/istore.git /tmp/istore
+cp -rf /tmp/istore/luci/luci-app-store package/luci-app-store
+cp -rf /tmp/istore/luci/luci-lib-taskd package/luci-lib-taskd
+cp -rf /tmp/istore/luci/taskd package/taskd
+cp -rf /tmp/istore/luci/luci-lib-xterm package/luci-lib-xterm
+rm -rf /tmp/nas-packages /tmp/nas-packages-luci package/quickstart package/luci-app-quickstart
+git clone --depth 1 --filter=blob:none --sparse https://github.com/linkease/nas-packages.git /tmp/nas-packages
+git -C /tmp/nas-packages sparse-checkout set network/services/quickstart
+cp -rf /tmp/nas-packages/network/services/quickstart package/quickstart
+git clone --depth 1 --filter=blob:none --sparse https://github.com/linkease/nas-packages-luci.git /tmp/nas-packages-luci
+git -C /tmp/nas-packages-luci sparse-checkout set luci/luci-app-quickstart
+cp -rf /tmp/nas-packages-luci/luci/luci-app-quickstart package/luci-app-quickstart
+rm -rf /tmp/OpenClash package/luci-app-openclash
+git clone --depth 1 https://github.com/vernesong/OpenClash.git /tmp/OpenClash
+cp -rf /tmp/OpenClash/luci-app-openclash package/luci-app-openclash
+for pkg in luci-app-store luci-lib-taskd taskd luci-lib-xterm quickstart luci-app-quickstart luci-app-openclash luci-compat; do enable_pkg "$pkg"; done
