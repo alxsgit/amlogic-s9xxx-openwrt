@@ -85,8 +85,8 @@ sed -i 's/large_client_header_buffers 2 1k;/client_header_buffer_size 32k;\n\tla
 grep -q "large_client_header_buffers 4 32k;" "$NGINX_TPL"
 DOCKERD_CFG="feeds/packages/utils/dockerd/files/etc/config/dockerd"
 grep -q "option data_root" "$DOCKERD_CFG"
-sed -i "s|option data_root '.*'|option data_root '/mnt/sdb1/docker/'|" "$DOCKERD_CFG"
-grep -q "option data_root '/mnt/sdb1/docker/'" "$DOCKERD_CFG"
+sed -i "s|option data_root '.*'|option data_root '/opt/docker/'|" "$DOCKERD_CFG"
+grep -q "option data_root '/opt/docker/'" "$DOCKERD_CFG"
 rm -rf /tmp/istore package/luci-app-store package/luci-lib-taskd package/taskd package/luci-lib-xterm
 git clone --depth 1 https://github.com/linkease/istore.git /tmp/istore
 cp -rf /tmp/istore/luci/luci-app-store package/luci-app-store
@@ -97,6 +97,7 @@ rm -rf /tmp/nas-packages /tmp/nas-packages-luci package/quickstart package/luci-
 git clone --depth 1 --filter=blob:none --sparse https://github.com/linkease/nas-packages.git /tmp/nas-packages
 git -C /tmp/nas-packages sparse-checkout set network/services/quickstart
 cp -rf /tmp/nas-packages/network/services/quickstart package/quickstart
+sed -i '/quickstart.hotplug/d' package/quickstart/Makefile
 git clone --depth 1 --filter=blob:none --sparse https://github.com/linkease/nas-packages-luci.git /tmp/nas-packages-luci
 git -C /tmp/nas-packages-luci sparse-checkout set luci/luci-app-quickstart
 cp -rf /tmp/nas-packages-luci/luci/luci-app-quickstart package/luci-app-quickstart
