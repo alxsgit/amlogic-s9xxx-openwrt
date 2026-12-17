@@ -125,4 +125,6 @@ grep -q 'iStore.zh-cn.lmo' package/luci-app-store/src/Makefile || sed -i "/po2lm
 mkdir -p package/base-files/files/etc/uci-defaults
 printf '%s\n' "uci -q set luci.main.lang='zh-cn'" 'uci -q commit luci' 'exit 0' > package/base-files/files/etc/uci-defaults/99-luci-lang-zh-cn
 [ -f feeds/luci/modules/luci-base/root/etc/config/luci ] && sed -i "s/option lang .*/option lang 'zh-cn'/" feeds/luci/modules/luci-base/root/etc/config/luci || true
+# Samba file sharing
+for pkg in luci-app-samba4 samba4-server luci-i18n-samba4-zh-cn; do enable_pkg "$pkg"; done
 for pkg in luci-theme-kucat luci-app-kucat-config luci-i18n-kucat-config-zh-cn luci-i18n-store-zh-cn; do enable_pkg "$pkg"; done
