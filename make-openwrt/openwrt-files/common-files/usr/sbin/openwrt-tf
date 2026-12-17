@@ -131,7 +131,7 @@ create_new_partition() {
         ln -sf "/mnt/${PT_PRE}4/docker/" "/opt/docker"
 
         if [[ -f "/etc/config/dockerd" ]]; then
-            uci set dockerd.@globals[0].data_root="/mnt/sdb1/docker/"
+            uci set dockerd.@globals[0].data_root="/mnt/${PT_PRE}4/docker/"
             uci commit dockerd
         fi
 
