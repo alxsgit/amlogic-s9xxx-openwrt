@@ -121,7 +121,7 @@ grep -q '^CONFIG_LUCI_LANG_zh_Hans=y' .config || echo 'CONFIG_LUCI_LANG_zh_Hans=
 for f in package/luci-app-quickstart/htdocs/luci-static/quickstart/style.css; do if [ -f "$f" ]; then echo '.natural-home .layout-widget header,.natural-home .layout-widget h2{position:static!important;transform:none!important}' >> "$f"; fi; done
 # iStore zh-cn lmo + LuCI default lang zh-cn
 [ -d package/luci-app-store/src/po/zh_Hans ] || cp -rf package/luci-app-store/src/po/zh-cn package/luci-app-store/src/po/zh_Hans
-grep -q 'iStore.zh-cn.lmo' package/luci-app-store/src/Makefile || sed -i "/po2lmo/a\\t[ -f $(1)/usr/lib/lua/luci/i18n/iStore.zh_Hans.lmo ] && cp -f $(1)/usr/lib/lua/luci/i18n/iStore.zh_Hans.lmo $(1)/usr/lib/lua/luci/i18n/iStore.zh-cn.lmo || true" package/luci-app-store/src/Makefile
+grep -q 'iStore.zh-cn.lmo' package/luci-app-store/src/Makefile || sed -i 's|\(\.lmo;))\)$|\1\n\t[ -f "$(DESTDIR)$(LUCI_LIBRARYDIR)/i18n/iStore.zh_Hans.lmo" ] \&\& cp -f "$(DESTDIR)$(LUCI_LIBRARYDIR)/i18n/iStore.zh_Hans.lmo" "$(DESTDIR)$(LUCI_LIBRARYDIR)/i18n/iStore.zh-cn.lmo" || true|' package/luci-app-store/src/Makefile
 mkdir -p package/base-files/files/etc/uci-defaults
 printf '%s\n' "uci -q set luci.main.lang='zh-cn'" 'uci -q commit luci' 'exit 0' > package/base-files/files/etc/uci-defaults/99-luci-lang-zh-cn
 [ -f feeds/luci/modules/luci-base/root/etc/config/luci ] && sed -i "s/option lang .*/option lang 'zh-cn'/" feeds/luci/modules/luci-base/root/etc/config/luci || true
