@@ -131,3 +131,14 @@ for pkg in luci-theme-kucat luci-app-kucat-config luci-i18n-kucat-config-zh-cn l
 # iStore frontend: controller reads istore_vue_lang from iStore.<lang>.lmo, then loads /luci-static/istore/i18n/<lang>.json
 for _po in package/luci-app-store/src/po/zh-cn/iStore.po package/luci-app-store/src/po/zh_Hans/iStore.po; do [ -f "$_po" ] && { grep -q 'msgid "istore_vue_lang"' "$_po" || printf '\nmsgid "istore_vue_lang"\nmsgstr "zh-cn"\n' >> "$_po"; }; done
 grep -q 'zh-cn.lmo.*zh_Hans.lmo' package/luci-app-store/src/Makefile || sed -i 's#\(\.lmo;))\)$#\1\n\t[ -f "$(DESTDIR)$(LUCI_LIBRARYDIR)/i18n/iStore.zh-cn.lmo" ] \&\& cp -f "$(DESTDIR)$(LUCI_LIBRARYDIR)/i18n/iStore.zh-cn.lmo" "$(DESTDIR)$(LUCI_LIBRARYDIR)/i18n/iStore.zh_Hans.lmo" || true#' package/luci-app-store/src/Makefile
+# kmod-lib-xor on kernel 6.18.69 (arm64): crypto/xor.ko depends on
+# arch/arm64/lib/xor-neon-arm64.ko (arch/arm64/lib/Makefile:
+# obj-$(CONFIG_XOR_BLOCKS) += xor-neon-arm64.o), but lede lib.mk still
+# probes/includes xor-neon.ko, leaving the dependency module out of the
+# package. Point FILES/AUTOLOAD at the renamed module; both modules stay
+# in kmod-lib-xor, so no extra DEPENDS is needed.
+LIB_XOR_MK="package/kernel/linux/modules/lib.mk"
+grep -q 'xor-neon' "$LIB_XOR_MK"
+sed -i 's#xor-neon\.ko#xor-neon-arm64.ko#g; s#AutoProbe,xor-neon xor#AutoProbe,xor-neon-arm64 xor#' "$LIB_XOR_MK"
+grep -Fq 'arch/$(LINUX_KARCH)/lib/xor-neon-arm64.ko' "$LIB_XOR_MK"
+grep -Fq 'AutoProbe,xor-neon-arm64 xor' "$LIB_XOR_MK"
