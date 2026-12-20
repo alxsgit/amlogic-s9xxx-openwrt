@@ -555,6 +555,9 @@ download_depends() {
     git_tmp_path="$(mktemp -d)"
     git_pull_dir "${script_repo}" main "${git_tmp_path}"
     # Move the sbin files to the storage directory
+    # [emmc-fix] Drop any stale staging copy so --update=none cannot keep it
+    # instead of the freshly downloaded script.
+    rm -f "${common_f
     cp -af --update=none --no-preserve=ownership "${git_tmp_path}/luci-app-amlogic/root/usr/sbin/." "${common_files}/usr/sbin" ||
         error_msg "luci-app-amlogic: sbin download failed."
     echo -e "${INFO} luci-app-amlogic: sbin download completed."
@@ -950,6 +953,23 @@ extract_openwrt() {
     }
 
     # Remove the .git directories
+        # [emmc-fix] Patch the final rootfs copy last. The rootfs tarball and
+    # the common/platform/different copies above can each overwrite
+    # usr/sbin/openwrt-install-amlogic, so patching only the common-files
+    # staging copy in download_depends does not guarantee the image copy.
+    local install_script="${tag_rootfs}/usr/sbin/openwrt-install-amlogic"
+    if [[ -f "${install_script}" ]]; then
+        python3 "${resource_path}/scripts/patch-openwrt-install-amlogic.py" "${install_script}" || error_msg "Failed to patch final rootfs install script: [ ${install_script} ]"
+        bash -n "${install_script}" || error_msg "Patched final rootfs install script has syntax errors: [ ${install_script} ]"
+        chmod 0755 "${install_script}"
+        local emmc_marker=""
+        for emmc_marker in "# [emmc-fix] Stop services and automount, unmount eMMC before any dd." "# [emmc-fix] Flush and read back boot signatures after mkfs.fat." "LABEL=EMMC_SHARED" "option anon_mount '0'" "option auto_mount '0'"; do
+            grep -Fq -- "${emmc_marker}" "${install_script}" || error_msg "Missing eMMC install patch marker in final rootfs: [ ${emmc_marker} ]"
+        done
+        echo -e "${INFO} Verified eMMC install patch markers in final rootfs: [ ${install_script} ]"
+    elif [[ "${PLATFORM}" == "amlogic" ]]; then
+        error_msg "Missing install script in final rootfs: [ ${install_script} ]"
+    fi
     rm -rf $(find "${tmp_path}" -type d -name '.git')
 }
 
