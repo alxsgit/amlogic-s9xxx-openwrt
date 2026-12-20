@@ -66,18 +66,18 @@ P1_FSCK = r'''
 '''
 
 REPLACEMENTS = [
-    ("    # backup old bootloader\n",
-     PRE_DD + "    # backup old bootloader\n"),
-    ("        mkfs.fat -n EMMC_BOOT -F 32 /dev/${EMMC_NAME}p1\n",
-     "        mkfs.fat -n EMMC_BOOT -F 32 /dev/${EMMC_NAME}p1\n" + MKFS_CHECK),
-    ("            umount -f /mnt/${EMMC_NAME}p1\n            break\n",
-     "            umount -f /mnt/${EMMC_NAME}p1 || error_msg \"Failed to unmount boot partition, abort.\"\n" + P1_FSCK + "            break\n"),
+    ("# backup old bootloader\n",
+     PRE_DD + "# backup old bootloader\n"),
+    ("mkfs.fat -n EMMC_BOOT -F 32 /dev/${EMMC_NAME}p1\n",
+     "mkfs.fat -n EMMC_BOOT -F 32 /dev/${EMMC_NAME}p1\n" + MKFS_CHECK),
+    ("        umount -f /mnt/${EMMC_NAME}p1\n        break\n",
+     "        umount -f /mnt/${EMMC_NAME}p1 || error_msg \"Failed to unmount boot partition, abort.\"\n" + P1_FSCK + "        break\n"),
     ("LABEL=EMMC_BOOT /boot vfat defaults 0 2\n",
      "LABEL=EMMC_BOOT /boot vfat defaults 0 2\nLABEL=EMMC_SHARED /mnt/${EMMC_NAME}p4 auto defaults 0 2\n"),
-    ("\toption anon_mount '1'\n\toption auto_mount '1'\n",
-     "\toption anon_mount '0'\n\toption auto_mount '0'\n"),
-    ("config mount\n\toption target '/boot'\n\toption label 'EMMC_BOOT'\n\toption enabled '1'\n",
-     "config mount\n\toption target '/boot'\n\toption label 'EMMC_BOOT'\n\toption enabled '1'\n\nconfig mount\n\toption target '/mnt/${EMMC_NAME}p4'\n\toption label 'EMMC_SHARED'\n\toption enabled '1'\n\toption enabled_fsck '0'\n"),
+    ("option anon_mount '1'\n", "option anon_mount '0'\n"),
+    ("option auto_mount '1'\n", "option auto_mount '0'\n"),
+    ("option fstype 'vfat'\n",
+     "option fstype 'vfat'\n\nconfig    mount\n        option target '/mnt/${EMMC_NAME}p4'\n        option label 'EMMC_SHARED'\n        option enabled '1'\n        option enabled_fsck '0'\n"),
 ]
 
 
