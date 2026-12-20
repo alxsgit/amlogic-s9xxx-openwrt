@@ -557,7 +557,7 @@ download_depends() {
     # Move the sbin files to the storage directory
     # [emmc-fix] Drop any stale staging copy so --update=none cannot keep it
     # instead of the freshly downloaded script.
-    rm -f "${common_f
+    rm -f "${common_files}/usr/sbin/openwrt-install-amlogic"
     cp -af --update=none --no-preserve=ownership "${git_tmp_path}/luci-app-amlogic/root/usr/sbin/." "${common_files}/usr/sbin" ||
         error_msg "luci-app-amlogic: sbin download failed."
     echo -e "${INFO} luci-app-amlogic: sbin download completed."
