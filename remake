@@ -970,19 +970,6 @@ extract_openwrt() {
     elif [[ "${PLATFORM}" == "amlogic" ]]; then
         error_msg "Missing install script in final rootfs: [ ${install_script} ]"
     fi
-    # [emmc-fix] Patch page-install defaults in the final rootfs copy:
-    # model preselect/0-intercept, write_bootloader unset=no,
-    # shared_fstype unset=btrfs. LuCI JS + rpcd ucode come from the
-    # rootfs tarball, so this must run here, not only in diy.
-    if [[ "${PLATFORM}" == "amlogic" ]]; then
-        python3 "${resource_path}/scripts/patch-luci-app-amlogic.py" "${tag_rootfs}" || error_msg "Failed to patch luci-app-amlogic defaults in final rootfs."
-        for emmc_marker in "current_id: flippy_var('MODEL_ID')" "no device model selected" "unset = no" "unset = btrfs"; do
-            grep -Fq -- "${emmc_marker}" "${tag_rootfs}/usr/share/rpcd/ucode/luci.amlogic" || error_msg "Missing luci-app-amlogic patch marker: [ ${emmc_marker} ]"
-        done
-        grep -Fq "sel.value = String(currentId)" "${tag_rootfs}/www/luci-static/resources/view/amlogic/install.js" || error_msg "Missing install.js model preselect marker."
-        grep -Fq "fst.default = 'btrfs'" "${tag_rootfs}/www/luci-static/resources/view/amlogic/config.js" || error_msg "Missing config.js shared fstype marker."
-        echo -e "${INFO} Verified luci-app-amlogic page-install defaults in final rootfs."
-    fi
     rm -rf $(find "${tmp_path}" -type d -name '.git')
 }
 
