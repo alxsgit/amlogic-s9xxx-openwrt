@@ -45,8 +45,8 @@ MKFS_CHECK = r'''
         command -v blockdev >/dev/null 2>&1 && blockdev --flushbufs /dev/${EMMC_NAME} 2>/dev/null
         sync
         echo 3 >/proc/sys/vm/drop_caches 2>/dev/null
-        _sig_p1="$(dd if=/dev/${EMMC_NAME}p1 bs=1 skip=510 count=2 2>/dev/null | od -An -tx1 | tr -d ' \n')"
-        _sig_mbr="$(dd if=/dev/${EMMC_NAME} bs=1 skip=510 count=2 2>/dev/null | od -An -tx1 | tr -d ' \n')"
+        _sig_p1="$(dd if=/dev/${EMMC_NAME}p1 bs=1 skip=510 count=2 2>/dev/null | hexdump -v -e '1/1 "%02x"')"
+        _sig_mbr="$(dd if=/dev/${EMMC_NAME} bs=1 skip=510 count=2 2>/dev/null | hexdump -v -e '1/1 "%02x"')"
         echo "[emmc-fix] boot signature p1=${_sig_p1} mbr=${_sig_mbr}"
         [[ "${_sig_p1}" == "55aa" && "${_sig_mbr}" == "55aa" ]] || error_msg "Boot signature readback failed (p1=${_sig_p1} mbr=${_sig_mbr}), abort."
 '''
