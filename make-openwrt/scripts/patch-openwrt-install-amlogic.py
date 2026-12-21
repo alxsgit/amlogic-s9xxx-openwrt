@@ -65,7 +65,23 @@ P1_FSCK = r'''
             "${_fsck}" -n /dev/${EMMC_NAME}p1 || error_msg "fsck check failed on boot partition, abort."
 '''
 
+MODEL_GUARD = r'''
+# [emmc-fix] Model 0 is the page placeholder / interactive manual entry.
+# From the page stdin is closed, so the read prompts below would get empty
+# values. Substitute this board's MODEL_ID (remake writes it to
+# /etc/flippy-openwrt-release, e.g. 410 for s922x-oes-plus) or abort
+# before touching eMMC.
+if [[ "${boxtype}" == "0" || -z "${boxtype}" ]]; then
+    boxtype="$(grep -E '^MODEL_ID=' "${op_release}" 2>/dev/null | head -n 1 | awk -F= '{print $2}' | tr -d "'\" ")"
+    [[ -n "${boxtype}" && "${boxtype}" != "0" ]] || error_msg "No device model selected (MODEL_ID missing), abort."
+    echo "[emmc-fix] model 0 replaced with MODEL_ID=${boxtype}"
+fi
+
+'''
+
 REPLACEMENTS = [
+    ('if [[ "${boxtype}" -eq "99" ]]; then\n',
+     MODEL_GUARD + 'if [[ "${boxtype}" -eq "99" ]]; then\n'),
     ("# backup old bootloader\n",
      PRE_DD + "# backup old bootloader\n"),
     ("mkfs.fat -n EMMC_BOOT -F 32 /dev/${EMMC_NAME}p1\n",

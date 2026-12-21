@@ -970,6 +970,19 @@ extract_openwrt() {
     elif [[ "${PLATFORM}" == "amlogic" ]]; then
         error_msg "Missing install script in final rootfs: [ ${install_script} ]"
     fi
+    # [emmc-fix] Patch page-install defaults in the final rootfs copy:
+    # model preselect/0-intercept, write_bootloader unset=no,
+    # shared_fstype unset=btrfs. LuCI JS + rpcd ucode come from the
+    # rootfs tarball, so this must run here, not only in diy.
+    if [[ "${PLATFORM}" == "amlogic" ]]; then
+        python3 "${resource_path}/scripts/patch-luci-app-amlogic.py" "${tag_rootfs}" || error_msg "Failed to patch luci-app-amlogic defaults in final rootfs."
+        for emmc_marker in "current_id: flippy_var('MODEL_ID')" "no device model selected" "unset = no" "unset = btrfs"; do
+            grep -Fq -- "${emmc_marker}" "${tag_rootfs}/usr/share/rpcd/ucode/luci.amlogic" || error_msg "Missing luci-app-amlogic patch marker: [ ${emmc_marker} ]"
+        done
+        grep -Fq "sel.value = String(currentId)" "${tag_rootfs}/www/luci-static/resources/view/amlogic/install.js" || error_msg "Missing install.js model preselect marker."
+        grep -Fq "fst.default = 'btrfs'" "${tag_rootfs}/www/luci-static/resources/view/amlogic/config.js" || error_msg "Missing config.js shared fstype marker."
+        echo -e "${INFO} Verified luci-app-amlogic page-install defaults in final rootfs."
+    fi
     rm -rf $(find "${tmp_path}" -type d -name '.git')
 }
 
@@ -1116,6 +1129,13 @@ refactor_rootfs() {
     # Set the OpenWrt and kernel download branches for luci-app-amlogic
     kernel_patchlevel="$(echo ${kernel} | awk -F '.' '{print $1"."$2}')"
     sed -i "s|option amlogic_kernel_branch.*|option amlogic_kernel_branch '${kernel_patchlevel}'|g" etc/config/amlogic
+    # [emmc-fix] Page-install defaults in the shipped config, verified:
+    # never auto-write bootloader, shared partition btrfs. Fail packaging
+    # if the option lines moved instead of silently shipping ext4/yes.
+    sed -i "s|option amlogic_write_bootloader.*|option amlogic_write_bootloader '0'|g" etc/config/amlogic
+    sed -i "s|option amlogic_shared_fstype.*|option amlogic_shared_fstype 'btrfs'|g" etc/config/amlogic
+    grep -q "option amlogic_write_bootloader '0'" etc/config/amlogic || error_msg "amlogic_write_bootloader default not 0 in final rootfs."
+    grep -q "option amlogic_shared_fstype 'btrfs'" etc/config/amlogic || error_msg "amlogic_shared_fstype default not btrfs in final rootfs."
 
     # Modify the default script to [ bash ] for [ cpustat ]
     [[ -x "bin/bash" ]] && {
