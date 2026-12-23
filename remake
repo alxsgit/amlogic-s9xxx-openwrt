@@ -970,6 +970,25 @@ extract_openwrt() {
     elif [[ "${PLATFORM}" == "amlogic" ]]; then
         error_msg "Missing install script in final rootfs: [ ${install_script} ]"
     fi
+
+    # [nginx-fix] Enlarge nginx header buffers in the final rootfs copy.
+    # The diy-part2.sh feed patch has no set -e, so a missed anchor there
+    # never stopped the build and stock 2 1k shipped (LuCI 400). Patch
+    # here, after every copy above, and fail packaging if the anchor or
+    # the 32k result is missing. Idempotent: safe on an already-32k file.
+    local nginx_tpl="${tag_rootfs}/etc/nginx/uci.conf.template"
+    if [[ -f "${nginx_tpl}" ]]; then
+        grep -Eq '^[[:space:]]*large_client_header_buffers[[:space:]]' "${nginx_tpl}" || error_msg "Missing large_client_header_buffers anchor in final rootfs: [ ${nginx_tpl} ]"
+        sed -i -E '/^[[:space:]]*client_header_buffer_size[[:space:]]/d; s|^[[:space:]]*large_client_header_buffers[[:space:]][^;]*;|        client_header_buffer_size 32k;\n        large_client_header_buffers 4 32k;|' "${nginx_tpl}" || error_msg "Failed to patch nginx header buffers in final rootfs: [ ${nginx_tpl} ]"
+        grep -Fq "client_header_buffer_size 32k;" "${nginx_tpl}" || error_msg "Missing client_header_buffer_size 32k in final rootfs: [ ${nginx_tpl} ]"
+        grep -Fq "large_client_header_buffers 4 32k;" "${nginx_tpl}" || error_msg "Missing large_client_header_buffers 4 32k in final rootfs: [ ${nginx_tpl} ]"
+        if grep -Fq "large_client_header_buffers 2 1k;" "${nginx_tpl}"; then
+            error_msg "Stock large_client_header_buffers 2 1k still in final rootfs: [ ${nginx_tpl} ]"
+        fi
+        echo -e "${INFO} Verified nginx 32k header buffers in final rootfs: [ ${nginx_tpl} ]"
+    elif [[ -e "${tag_rootfs}/usr/sbin/nginx" || -d "${tag_rootfs}/etc/nginx" ]]; then
+        error_msg "nginx present but uci.conf.template missing in final rootfs: [ ${nginx_tpl} ]"
+    fi
     rm -rf $(find "${tmp_path}" -type d -name '.git')
 }
 
