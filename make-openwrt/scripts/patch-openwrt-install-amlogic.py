@@ -79,7 +79,14 @@ fi
 
 '''
 
+# Boot files are extracted onto the FAT32 p1, which cannot hold Unix
+# ownership: without --no-same-owner every file errors with a chown
+# failure during "copy boot". Rootfs copy (btrfs) keeps ownership.
+TAR_BOOT_OLD = "(cd /boot && tar cf - .) | tar xf -\n"
+TAR_BOOT_NEW = "(cd /boot && tar cf - .) | tar --no-same-owner xf -\n"
+
 REPLACEMENTS = [
+    (TAR_BOOT_OLD, TAR_BOOT_NEW),
     ('if [[ "${boxtype}" -eq "99" ]]; then\n',
      MODEL_GUARD + 'if [[ "${boxtype}" -eq "99" ]]; then\n'),
     ("# backup old bootloader\n",
@@ -105,7 +112,19 @@ def main():
     with open(path, encoding="utf-8") as f:
         text = f.read()
     if "[emmc-fix]" in text:
-        print(f"[emmc-fix] already patched: {path}")
+        # A script patched by an older patcher may still lack the tar
+        # flag; apply/verify it instead of skipping outright.
+        if TAR_BOOT_NEW in text:
+            print(f"[emmc-fix] already patched: {path}")
+            return 0
+        if text.count(TAR_BOOT_OLD) != 1:
+            print("[emmc-fix] boot tar anchor missing in patched script",
+                  file=sys.stderr)
+            return 1
+        text = text.replace(TAR_BOOT_OLD, TAR_BOOT_NEW, 1)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        print(f"[emmc-fix] added --no-same-owner to patched script: {path}")
         return 0
     for anchor, replacement in REPLACEMENTS:
         count = text.count(anchor)
