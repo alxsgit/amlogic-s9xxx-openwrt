@@ -141,7 +141,13 @@ grep -q 'zh-cn.lmo.*zh_Hans.lmo' package/luci-app-store/src/Makefile || sed -i '
 # package. Point FILES/AUTOLOAD at the renamed module; both modules stay
 # in kmod-lib-xor, so no extra DEPENDS is needed.
 LIB_XOR_MK="package/kernel/linux/modules/lib.mk"
-grep -q 'xor-neon' "$LIB_XOR_MK"
-sed -i 's#xor-neon\.ko#xor-neon-arm64.ko#g; s#AutoProbe,xor-neon xor#AutoProbe,xor-neon-arm64 xor#' "$LIB_XOR_MK"
-grep -Fq 'arch/$(LINUX_KARCH)/lib/xor-neon-arm64.ko' "$LIB_XOR_MK"
-grep -Fq 'AutoProbe,xor-neon-arm64 xor' "$LIB_XOR_MK"
+if grep -Fq 'arch/$(LINUX_KARCH)/lib/xor-neon*.ko' "$LIB_XOR_MK"; then
+  echo "kmod-lib-xor: upstream wildcard xor-neon*.ko already covers xor-neon-arm64.ko, no patch needed"
+elif grep -q 'xor-neon\.ko' "$LIB_XOR_MK"; then
+  sed -i 's#xor-neon\.ko#xor-neon-arm64.ko#g; s#AutoProbe,xor-neon xor#AutoProbe,xor-neon-arm64 xor#' "$LIB_XOR_MK"
+  grep -Fq 'arch/$(LINUX_KARCH)/lib/xor-neon-arm64.ko' "$LIB_XOR_MK" || { echo "ERROR: xor-neon-arm64 FILES patch failed" >&2; exit 1; }
+  grep -Fq 'AutoProbe,xor-neon-arm64 xor' "$LIB_XOR_MK" || { echo "ERROR: xor-neon-arm64 AUTOLOAD patch failed" >&2; exit 1; }
+else
+  echo "ERROR: kmod-lib-xor xor-neon pattern not found in $LIB_XOR_MK, upstream changed again" >&2
+  exit 1
+fi
