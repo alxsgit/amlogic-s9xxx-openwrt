@@ -93,14 +93,17 @@ cp -rf /tmp/istore/luci/luci-app-store package/luci-app-store
 cp -rf /tmp/istore/luci/luci-lib-taskd package/luci-lib-taskd
 cp -rf /tmp/istore/luci/taskd package/taskd
 cp -rf /tmp/istore/luci/luci-lib-xterm package/luci-lib-xterm
-rm -rf /tmp/nas-packages /tmp/nas-packages-luci package/quickstart package/luci-app-quickstart
+rm -rf /tmp/nas-packages /tmp/nas-packages-luci package/quickstart package/luci-app-quickstart package/unishare package/webdav2 package/luci-app-unishare
 git clone --depth 1 --filter=blob:none --sparse https://github.com/linkease/nas-packages.git /tmp/nas-packages
-git -C /tmp/nas-packages sparse-checkout set network/services/quickstart
+git -C /tmp/nas-packages sparse-checkout set network/services/quickstart network/services/unishare network/services/webdav2
 cp -rf /tmp/nas-packages/network/services/quickstart package/quickstart
+cp -rf /tmp/nas-packages/network/services/unishare package/unishare
+cp -rf /tmp/nas-packages/network/services/webdav2 package/webdav2
 sed -i '/quickstart.hotplug/d' package/quickstart/Makefile
 git clone --depth 1 --filter=blob:none --sparse https://github.com/linkease/nas-packages-luci.git /tmp/nas-packages-luci
-git -C /tmp/nas-packages-luci sparse-checkout set luci/luci-app-quickstart
+git -C /tmp/nas-packages-luci sparse-checkout set luci/luci-app-quickstart luci/luci-app-unishare
 cp -rf /tmp/nas-packages-luci/luci/luci-app-quickstart package/luci-app-quickstart
+cp -rf /tmp/nas-packages-luci/luci/luci-app-unishare package/luci-app-unishare
 rm -rf /tmp/OpenClash package/luci-app-openclash
 git clone --depth 1 https://github.com/vernesong/OpenClash.git /tmp/OpenClash
 cp -rf /tmp/OpenClash/luci-app-openclash package/luci-app-openclash
@@ -125,8 +128,8 @@ grep -q 'iStore.zh-cn.lmo' package/luci-app-store/src/Makefile || sed -i 's#\(\.
 mkdir -p package/base-files/files/etc/uci-defaults
 printf '%s\n' "uci -q set luci.main.lang='zh-cn'" 'uci -q commit luci' 'exit 0' > package/base-files/files/etc/uci-defaults/99-luci-lang-zh-cn
 [ -f feeds/luci/modules/luci-base/root/etc/config/luci ] && sed -i "s/option lang .*/option lang 'zh-cn'/" feeds/luci/modules/luci-base/root/etc/config/luci || true
-# Samba file sharing
-for pkg in luci-app-samba4 samba4-server luci-i18n-samba4-zh-cn; do enable_pkg "$pkg"; done
+# UniShare unified file sharing (samba4-server via unishare DEPENDS)
+for pkg in luci-app-unishare unishare webdav2; do enable_pkg "$pkg"; done
 for pkg in luci-theme-kucat luci-app-kucat-config luci-i18n-kucat-config-zh-cn luci-i18n-store-zh-cn; do enable_pkg "$pkg"; done
 # iStore frontend: controller reads istore_vue_lang from iStore.<lang>.lmo, then loads /luci-static/istore/i18n/<lang>.json
 for _po in package/luci-app-store/src/po/zh-cn/iStore.po package/luci-app-store/src/po/zh_Hans/iStore.po; do [ -f "$_po" ] && { grep -q 'msgid "istore_vue_lang"' "$_po" || printf '\nmsgid "istore_vue_lang"\nmsgstr "zh-cn"\n' >> "$_po"; }; done
